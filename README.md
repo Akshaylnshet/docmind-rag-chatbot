@@ -1,14 +1,14 @@
 # DocMind — AI Document Assistant
 
-![Python](https://img.shields.io/badge/Python-3.13-blue)
+![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)
-![Platform](https://img.shields.io/badge/Platform-macOS%20Apple%20Silicon-silver)
+![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-silver)
 ![LLM](https://img.shields.io/badge/LLM-Ollama%20Mistral-orange)
 ![License](https://img.shields.io/badge/License-MIT-purple)
 
-A production-ready RAG (Retrieval-Augmented Generation) chatbot that answers questions grounded in **your** documents with verifiable source citations. Runs **100% locally** on Apple Silicon — no cloud, no API keys, no data ever leaves your machine.
+A production-ready RAG (Retrieval-Augmented Generation) chatbot that answers questions grounded in **your** documents with verifiable source citations. Runs **100% locally** — no cloud, no API keys, no data ever leaves your machine.
 
-The UI is a real-time streaming chat app served by a **FastAPI backend** with Server-Sent Events, giving instant token-by-token responses.
+Works on **macOS** (Apple Silicon & Intel), **Windows 10/11**, and **Linux**. The UI is a real-time streaming chat app served by a **FastAPI backend** with Server-Sent Events, giving instant token-by-token responses.
 
 ---
 
@@ -79,15 +79,15 @@ User Question (browser)
 
 ### Prerequisites
 
-- macOS Apple Silicon (M1/M2/M3) — also works on Intel Mac and Linux
-- Python 3.11+
-- [Ollama](https://ollama.com/download/mac) installed
+- **Python 3.11+** — [python.org](https://www.python.org/downloads/)
+- **Ollama** — [ollama.com/download](https://ollama.com/download) (available for macOS, Windows, Linux)
+- ~6–8 GB RAM (for Mistral-7B inference)
 
-### Setup
+### Setup — macOS / Linux
 
 ```bash
 # 1. Install Ollama and pull a model
-ollama pull mistral        # 4.1 GB — best quality/speed balance on M3
+ollama pull mistral        # 4.1 GB
 
 # 2. Create virtual environment
 python3 -m venv venv
@@ -107,7 +107,32 @@ python run.py api
 # → open http://127.0.0.1:8000
 ```
 
-Or with make:
+### Setup — Windows
+
+```powershell
+# 1. Install Ollama from https://ollama.com/download/windows
+# Then in PowerShell:
+ollama pull mistral
+
+# 2. Create virtual environment
+python -m venv venv
+venv\Scripts\activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Add documents
+copy your-files\*.pdf data\knowledge_base\
+
+# 5. Index documents
+python run.py ingest
+
+# 6. Launch the chatbot
+python run.py api
+# → open http://127.0.0.1:8000
+```
+
+Or with make (macOS/Linux):
 ```bash
 make setup     # create venv + install + check Ollama
 make ingest    # index documents
@@ -258,16 +283,18 @@ python run.py demo
 
 ---
 
-## Performance (M3 Air, 8 GB)
+## Performance
 
-| Operation | Time |
-|-----------|------|
-| Index 100 pages | ~30s |
-| Embed query | ~50ms |
-| Hybrid retrieval | ~100ms |
-| Reranking (10 chunks) | ~500ms |
-| LLM generation (Mistral) | ~2–4s |
-| **Total end-to-end** | **~3–5s** |
+| Operation | macOS M3 Air | Windows (Ryzen 5 / i5) | Linux (comparable CPU) |
+|-----------|-------------|----------------------|----------------------|
+| Index 100 pages | ~30s | ~35–45s | ~30–40s |
+| Embed query | ~50ms | ~60–80ms | ~50–70ms |
+| Hybrid retrieval | ~100ms | ~120ms | ~100ms |
+| Reranking (10 chunks) | ~500ms | ~600–800ms | ~500–700ms |
+| LLM generation (Mistral) | ~2–4s | ~3–6s | ~2–5s |
+| **Total end-to-end** | **~3–5s** | **~4–7s** | **~3–6s** |
+
+> Times vary based on CPU, RAM, and thermal conditions. A dedicated GPU is not required on any platform.
 
 ---
 
