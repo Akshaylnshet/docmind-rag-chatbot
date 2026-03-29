@@ -162,8 +162,7 @@ rag-chatbot/
 │   └── test_pipeline.py         # pytest unit tests
 ├── requirements.txt             # Pinned, CPU-only, Apple Silicon compatible
 ├── Makefile                     # make setup / ingest / api / test / demo
-├── run.py                       # CLI: ingest | query | api | evaluate | demo
-└── CLAUDE.md                    # AI assistant context for future development
+└── run.py                       # CLI: ingest | query | api | evaluate | demo
 ```
 
 ---
