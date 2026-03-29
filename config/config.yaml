@@ -1,0 +1,101 @@
+# RAG Chatbot Configuration
+# All settings with comments — edit to tune for your use case
+
+# ── Ollama LLM Settings ──────────────────────────────────────────────────────
+ollama:
+  model: mistral                          # Model to use (must be pulled via: ollama pull mistral)
+  base_url: http://localhost:11434        # Default Ollama server URL
+  temperature: 0.3                        # Lower = more focused, higher = more creative
+  max_tokens: 1024                        # Max tokens in generated response
+  timeout: 60                             # Request timeout in seconds
+  streaming: true                         # Stream tokens for real-time display
+
+# ── Embedding Model ───────────────────────────────────────────────────────────
+embedding:
+  model: all-MiniLM-L6-v2                 # 80MB model, fast on CPU, 384-dim embeddings
+  dimension: 384                          # Embedding vector dimensions
+  batch_size: 64                          # Chunks per batch during embedding
+  device: cpu                             # Force CPU (MPS can be unstable with sentence-transformers)
+  normalize: true                         # L2-normalize embeddings for cosine sim via inner product
+  cache_dir: data/embedding_cache         # Cache embeddings to avoid recomputation
+
+# ── Text Chunking ─────────────────────────────────────────────────────────────
+chunking:
+  strategy: recursive                     # Options: recursive | semantic
+  chunk_size: 500                         # Target characters per chunk
+  chunk_overlap: 100                      # Overlap between consecutive chunks (chars)
+  min_chunk_size: 50                      # Skip chunks smaller than this
+  separators:                             # Split priority order
+    - "\n\n"
+    - "\n"
+    - ". "
+    - " "
+    - ""
+
+# ── Retrieval Settings ────────────────────────────────────────────────────────
+retrieval:
+  semantic_top_k: 20                      # Top-K results from FAISS semantic search
+  bm25_top_k: 20                          # Top-K results from BM25 keyword search
+  fusion_top_k: 10                        # Top-K after Reciprocal Rank Fusion
+  rerank_top_k: 5                         # Final top-K after cross-encoder reranking
+  hybrid_weights:
+    semantic: 0.7                         # Weight for semantic (FAISS) scores in fusion
+    bm25: 0.3                             # Weight for BM25 keyword scores in fusion
+  rrf_k: 60                               # Reciprocal Rank Fusion constant (standard: 60)
+  query_expansion: false                  # Enable query expansion (adds latency, improves recall)
+  dedup_threshold: 0.90                   # Remove near-duplicate chunks above this word-overlap
+
+# ── Reranker ──────────────────────────────────────────────────────────────────
+reranker:
+  enabled: true                           # Set to false to skip reranking (faster, less precise)
+  model: cross-encoder/ms-marco-MiniLM-L-6-v2  # ~80MB cross-encoder, fast on CPU
+  device: cpu
+
+# ── FAISS Index ───────────────────────────────────────────────────────────────
+faiss:
+  index_type: flat                        # flat = exact search; ivf = approximate (faster for >50K chunks)
+  ivf_nlist_ratio: 10                     # For IVF: nlist = max(100, n_chunks // ivf_nlist_ratio)
+  metric: inner_product                   # inner_product with normalized embeddings = cosine similarity
+
+# ── Context Building ──────────────────────────────────────────────────────────
+context:
+  max_tokens: 2048                        # Max tokens in context window sent to LLM
+  chars_per_token: 4                      # Approximation: 1 token ≈ 4 characters
+  source_format: "[Source {n} | {source}, Page {page}]"  # Citation label format
+
+# ── Conversation ─────────────────────────────────────────────────────────────
+conversation:
+  max_history: 10                         # Max conversation turns to keep in memory
+  condense_follow_ups: true               # Use LLM to rephrase follow-up questions
+
+# ── Paths ─────────────────────────────────────────────────────────────────────
+paths:
+  knowledge_base_dir: data/knowledge_base  # Drop your PDFs/DOCX/TXT here
+  vector_store_dir: data/vector_store      # FAISS index and metadata saved here
+  sample_docs_dir: data/sample_docs        # Sample documents for demo
+  conversations_dir: data/conversations    # Saved conversation logs
+
+# ── Pipeline Modes ───────────────────────────────────────────────────────────
+pipeline_modes:
+  fast:
+    semantic_top_k: 10
+    bm25_top_k: 10
+    fusion_top_k: 5
+    rerank_top_k: 3
+    reranker_enabled: false
+    max_tokens: 512
+  balanced:                               # Default — uses main retrieval settings above
+    use_config_defaults: true
+  thorough:
+    semantic_top_k: 30
+    bm25_top_k: 30
+    fusion_top_k: 15
+    rerank_top_k: 7
+    reranker_enabled: true
+    max_tokens: 2048
+
+# ── Logging ──────────────────────────────────────────────────────────────────
+logging:
+  level: INFO                             # DEBUG | INFO | WARNING | ERROR
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+  log_file: null                          # Set to a path to log to file (null = console only)
